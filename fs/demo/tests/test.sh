@@ -1,6 +1,6 @@
 # config
 diskrandom="./disk2"
-diskereal="~/ddriver"
+diskereal="/home/doruche/ddriver"
 
 filename="$((RANDOM)).txt"
 BLOCKSIZE=1024
@@ -12,7 +12,7 @@ offset=$((BLOCKINDEX * BLOCKSIZE))
 
 # 写磁盘
 echo -n -e "$filename\0" | dd of="$diskrandom" bs=1 seek=$offset conv=notrunc >/dev/null 2>&1
-dd if="$diskrandom" of=~/ddriver bs=512 count=8192 >/dev/null 2>&1
+dd if="$diskrandom" of=/home/doruche/ddriver bs=512 count=8192 >/dev/null 2>&1
 
 # 编译src
 cd ..; mkdir build >/dev/null 2>&1; cd build

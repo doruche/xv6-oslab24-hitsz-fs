@@ -1,0 +1,20 @@
+[
+{
+  "directory": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs",
+  "command": "/usr/bin/cc  -I/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/./include  -D_FILE_OFFSET_BITS=64 -no-pie -o CMakeFiles/sfs-fuse.dir/src/sfs.c.o -c /home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/src/sfs.c",
+  "file": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/src/sfs.c",
+  "output": "CMakeFiles/sfs-fuse.dir/src/sfs.c.o"
+},
+{
+  "directory": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs",
+  "command": "/usr/bin/cc  -I/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/./include  -D_FILE_OFFSET_BITS=64 -no-pie -o CMakeFiles/sfs-fuse.dir/src/sfs_debug.c.o -c /home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/src/sfs_debug.c",
+  "file": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/src/sfs_debug.c",
+  "output": "CMakeFiles/sfs-fuse.dir/src/sfs_debug.c.o"
+},
+{
+  "directory": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs",
+  "command": "/usr/bin/cc  -I/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/./include  -D_FILE_OFFSET_BITS=64 -no-pie -o CMakeFiles/sfs-fuse.dir/src/sfs_utils.c.o -c /home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/src/sfs_utils.c",
+  "file": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/simplefs/src/sfs_utils.c",
+  "output": "CMakeFiles/sfs-fuse.dir/src/sfs_utils.c.o"
+}
+]

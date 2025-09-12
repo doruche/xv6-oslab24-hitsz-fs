@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/demo",
+  "command": "/usr/bin/cc  -I/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/demo/./include  -D_FILE_OFFSET_BITS=64 -no-pie -o CMakeFiles/demo.dir/src/main.c.o -c /home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/demo/src/main.c",
+  "file": "/home/doruche/learning/xv6-oslab24-hitsz/user-land-filesystem/fs/demo/src/main.c",
+  "output": "CMakeFiles/demo.dir/src/main.c.o"
+}
+]
