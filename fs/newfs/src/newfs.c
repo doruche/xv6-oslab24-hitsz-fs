@@ -16,7 +16,12 @@ static const struct fuse_opt option_spec[] = {		/* 用于FUSE文件系统解析�
 };
 
 struct custom_options newfs_options;			 /* 全局选项 */
-struct newfs_super super; 
+struct newfs_super super;
+
+// these two will be initialized when mounting,
+// and flushed back to disk when unmounting.
+byte* data_bitmap;
+byte* inode_bitmap;
 /******************************************************************************
 * SECTION: FUSE操作定义
 *******************************************************************************/
@@ -49,11 +54,11 @@ static struct fuse_operations operations = {
  * @return void*
  */
 void* newfs_init(struct fuse_conn_info * conn_info) {
-	/* TODO: 在这里进行挂载 */
+	if (newfs_mount() < 0) {
+		perror("newfs_init: newfs_mount");
+		fuse_exit(fuse_get_context()->fuse);
+	}
 
-	/* 下面是一个控制设备的示例 */
-	super.fd = ddriver_open(newfs_options.device);
-	
 	return NULL;
 }
 
@@ -64,9 +69,10 @@ void* newfs_init(struct fuse_conn_info * conn_info) {
  * @return void
  */
 void newfs_destroy(void* p) {
-	/* TODO: 在这里进行卸载 */
-	
-	ddriver_close(super.fd);
+	if (newfs_unmount() < 0) {
+		perror("newfs_destroy: newfs_unmount");
+		fuse_exit(fuse_get_context()->fuse);
+	}
 
 	return;
 }
@@ -79,7 +85,40 @@ void newfs_destroy(void* p) {
  * @return int 0成功，否则返回对应错误号
  */
 int newfs_mkdir(const char* path, mode_t mode) {
-	/* TODO: 解析路径，创建目录 */
+	uint32_t parent_ino;
+	int target_ino;
+	target_ino = newfs_nlookup(path, &parent_ino);
+	if (target_ino >= 0) {
+		// file already exists
+		return -EEXIST;
+	} else if (target_ino == -1) {
+		// parent does not exist
+		return -ENOENT;
+	}
+
+	// parent exists, target does not
+	struct newfs_inode new_inode;
+	if ((new_inode.ino = newfs_alloc_inode()) < 0) {
+		return -EIO;
+	}
+	new_inode.mode = NEWFS_TYPE_DIR;
+	new_inode.size = 0;
+	for (int i = 0; i < BLK_PER_INODE; i++) {
+		new_inode.blk_index[i] = -1;
+	}
+	if (newfs_flush_inode(&new_inode) < 0) {
+		newfs_free_inode(new_inode.ino);
+		return -EIO;
+	}
+	if (newfs_append_dent(
+		parent_ino,
+		newfs_basename(path),
+		new_inode.ino
+	) < 0) {
+		newfs_free_inode(new_inode.ino);
+		return -EIO;
+	}
+
 	return 0;
 }
 
@@ -92,6 +131,43 @@ int newfs_mkdir(const char* path, mode_t mode) {
  */
 int newfs_getattr(const char* path, struct stat * newfs_stat) {
 	/* TODO: 解析路径，获取Inode，填充newfs_stat，可参考/fs/simplefs/sfs.c的sfs_getattr()函数实现 */
+	int ino;
+	if ((ino = newfs_nlookup(path, NULL)) < 0) {
+		return -ENOENT;
+	}
+	struct newfs_inode inode;
+	if (newfs_acquire_inode(&inode, ino) < 0) {
+		return -EIO;
+	}
+
+	memset(newfs_stat, 0, sizeof(struct stat));
+	newfs_stat->st_ino = inode.ino;
+	newfs_stat->st_size = inode.size;
+	newfs_stat->st_uid = getuid();
+	newfs_stat->st_gid = getgid();
+	newfs_stat->st_nlink = 1;
+	newfs_stat->st_blksize = NEWFS_BLK_SIZE;
+	newfs_stat->st_blocks = ROUNDUP(NEWFS_BLK_SIZE, inode.size) / NEWFS_BLK_SIZE;
+	newfs_stat->st_atime = time(NULL);
+	newfs_stat->st_ctime = time(NULL);
+
+	if (inode.mode & NEWFS_TYPE_DIR) {
+		newfs_stat->st_mode = S_IFDIR | NEWFS_DEFAULT_PERM;
+	} else if (inode.mode & NEWFS_TYPE_REG) {
+		newfs_stat->st_mode = S_IFREG | NEWFS_DEFAULT_PERM;
+	} else {
+		return -EIO;
+	}
+
+	if (inode.ino == NEWFS_ROOT_INO) {
+		newfs_stat->st_nlink = 2;
+		newfs_stat->st_size =  
+			NEWFS_BLK_SIZE * 3 + // superblock, inode_bitmap, data_bitmap
+			sizeof(struct newfs_inode) * super.num_used_inode + // inode table
+			NEWFS_BLK_SIZE * super.num_used_data_blk; // data blocks
+		newfs_stat->st_blocks = super.num_used_data_blk;
+	}
+
 	return 0;
 }
 
@@ -116,6 +192,17 @@ int newfs_getattr(const char* path, struct stat * newfs_stat) {
 int newfs_readdir(const char * path, void * buf, fuse_fill_dir_t filler, off_t offset,
 			    		 struct fuse_file_info * fi) {
     /* TODO: 解析路径，获取目录的Inode，并读取目录项，利用filler填充到buf，可参考/fs/simplefs/sfs.c的sfs_readdir()函数实现 */
+	int ino;
+	if ((ino = newfs_nlookup(path, NULL)) < 0) {
+		return -ENOENT;
+	}
+	struct newfs_dentry dentry_buf;
+	uint32_t ctx = offset;
+	if (newfs_diriter(ino, &ctx, &dentry_buf) < 0) {
+		return -ENOENT;
+	}
+	filler(buf, dentry_buf.name, NULL, ++offset);
+
     return 0;
 }
 
@@ -128,7 +215,41 @@ int newfs_readdir(const char * path, void * buf, fuse_fill_dir_t filler, off_t o
  * @return int 0成功，否则返回对应错误号
  */
 int newfs_mknod(const char* path, mode_t mode, dev_t dev) {
-	/* TODO: 解析路径，并创建相应的文件 */
+	uint32_t parent_ino;
+	int target_ino;
+	target_ino = newfs_nlookup(path, &parent_ino);
+	if (target_ino >= 0) {
+		// file already exists
+		return -EEXIST;
+	} else if (target_ino == -1) {
+		// parent does not exist
+		return -ENOENT;
+	}
+
+	// parent exists, target does not
+
+	struct newfs_inode new_inode;
+	if ((new_inode.ino = newfs_alloc_inode()) < 0) {
+		return -EIO;
+	}
+	new_inode.size = 0;
+	new_inode.mode = NEWFS_TYPE_REG;
+	for (int i = 0; i < BLK_PER_INODE; i++) {
+		new_inode.blk_index[i] = (uint32_t)-1;
+	}
+	if (newfs_flush_inode(&new_inode) < 0) {
+		newfs_free_inode(new_inode.ino);
+		return -EIO;
+	}
+	if (newfs_append_dent(
+		parent_ino,
+		newfs_basename(path),
+		new_inode.ino
+	) < 0) {
+		newfs_free_inode(new_inode.ino);
+		return -EIO;
+	}
+
 	return 0;
 }
 
@@ -277,10 +398,14 @@ int newfs_access(const char* path, int type) {
 *******************************************************************************/
 int main(int argc, char **argv)
 {
+	printf("sizeof(newfs_inode) = %lu\n", sizeof(struct newfs_inode));
+	printf("sizeof(newfs_dentry) = %lu\n", sizeof(struct newfs_dentry));
+	printf("sizeof(newfs_super) = %lu\n", sizeof(struct newfs_super));
+
     int ret;
 	struct fuse_args args = FUSE_ARGS_INIT(argc, argv);
 
-	newfs_options.device = strdup("TODO: 这里填写你的ddriver设备路径");
+	newfs_options.device = strdup("/home/doruche/ddriver");
 
 	if (fuse_opt_parse(&args, &newfs_options, option_spec, NULL) == -1)
 		return -1;

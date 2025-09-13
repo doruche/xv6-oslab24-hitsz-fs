@@ -1,0 +1,16 @@
+{
+    "files.associations": {
+        "*.dump": "riscv",
+        "types.h": "c",
+        "newfs.h": "c",
+        "bit": "c",
+        "cmath": "c",
+        "compare": "c",
+        "concepts": "c",
+        "type_traits": "c",
+        "utility": "c",
+        "limits": "c",
+        "new": "c",
+        "typeinfo": "c"
+    }
+}
