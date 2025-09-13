@@ -69,6 +69,8 @@ function core_tester() {
     TEST_CASE=$4
     SCORE=$5
 
+    echo $CMD $PARAM $CHECK_FN $TEST_CASE $SCORE
+
     "$CMD" "$PARAM" >/dev/null
     if $CHECK_FN "$PARAM" "$TEST_CASE"; then
         pass "$TEST_CASE"

@@ -401,7 +401,7 @@ newfs_alloc_inode() {
                         return -1;
                     }
 
-                    printf("\nnewfs_alloc_inode: allocated inode %u\n", ino_init.ino);
+                    // printf("\nnewfs_alloc_inode: allocated inode %u\n", ino_init.ino);
                     return byte_idx * 8 + bit_idx;
                 }
             }
@@ -478,7 +478,7 @@ newfs_free_inode(uint32_t ino) {
         }
     }
 
-    printf("\nnewfs_free_inode: freed inode %u\n", ino);
+    // printf("\nnewfs_free_inode: freed inode %u\n", ino);
 
     return 0;
 }
@@ -610,7 +610,7 @@ newfs_nlookup(
     const char* path,
     uint32_t* parent_ino
 ) {
-    printf("\n\nnewfs_nlookup: path=%s", path);
+    // printf("\n\nnewfs_nlookup: path=%s", path);
 
     // start from root
     uint32_t cur_parent_ino = -1;

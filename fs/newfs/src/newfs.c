@@ -398,9 +398,9 @@ int newfs_access(const char* path, int type) {
 *******************************************************************************/
 int main(int argc, char **argv)
 {
-	printf("sizeof(newfs_inode) = %lu\n", sizeof(struct newfs_inode));
-	printf("sizeof(newfs_dentry) = %lu\n", sizeof(struct newfs_dentry));
-	printf("sizeof(newfs_super) = %lu\n", sizeof(struct newfs_super));
+	// printf("sizeof(newfs_inode) = %lu\n", sizeof(struct newfs_inode));
+	// printf("sizeof(newfs_dentry) = %lu\n", sizeof(struct newfs_dentry));
+	// printf("sizeof(newfs_super) = %lu\n", sizeof(struct newfs_super));
 
     int ret;
 	struct fuse_args args = FUSE_ARGS_INIT(argc, argv);

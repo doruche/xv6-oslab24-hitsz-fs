@@ -34,6 +34,7 @@ function test_mount() {
 }
 
 function core_tester() {
+    echo 123
     CMD=$1
     PARAM=$2
     echo "TEST: "$CMD $PARAM
